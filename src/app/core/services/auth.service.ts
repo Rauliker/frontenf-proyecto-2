@@ -32,12 +32,6 @@ export class AuthService {
     return isPlatformBrowser(this.platformId) ? sessionStorage.getItem('skillswap_token') : null;
   }
 
-  getStoredUser(): User | null {
-    if (!isPlatformBrowser(this.platformId)) return null;
-    const value = sessionStorage.getItem('skillswap_user');
-    return value ? JSON.parse(value) : null;
-  }
-
   isAuthenticated(): boolean {
     return !!this.getToken();
   }
@@ -49,7 +43,6 @@ export class AuthService {
   private saveSession(response: AuthResponse): void {
     if (isPlatformBrowser(this.platformId)) {
       sessionStorage.setItem('skillswap_token', response.token);
-      sessionStorage.setItem('skillswap_user', JSON.stringify(response.user));
     }
   }
 }
