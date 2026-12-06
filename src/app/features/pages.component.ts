@@ -394,6 +394,23 @@ export class SkillsComponent {
               <h2>{{ fullName(user) }}</h2><p>&#64;{{ user.username }}@if (user.location) { · {{ user.location }} }</p>
               <div class="tag-row">@for (item of user.offers || []; track item.id) { <span class="tag offer">{{ item.skill.name }}</span> } @empty { <span class="empty-state">Sin habilidades publicadas</span> }</div>
               <a [routerLink]="['/users', user.id]" class="btn secondary full">Ver perfil</a>
+              <button class="btn primary full" type="button" [disabled]="!user.offers?.length || loadingOfferSkills" (click)="requestExchange(user)">
+                {{ selectedUser?.id === user.id ? 'Cerrar propuesta' : 'Proponer intercambio' }}
+              </button>
+              @if (selectedUser?.id === user.id) {
+                <form class="panel-card form-card exchange-request-form" [formGroup]="requestForm" (ngSubmit)="sendRequest(user)">
+                  <h3>Proponer un intercambio</h3>
+                  @if (requestError) { <div class="alert" role="alert">{{ requestError }}</div> }
+                  @if (loadingOfferSkills) { <p class="loading-state">Cargando tus habilidades...</p> }
+                  @if (!loadingOfferSkills && !myOfferSkills.length) { <p class="empty-state">Añade una habilidad que puedas enseñar antes de proponer un intercambio.</p> }
+                  <div class="form-grid">
+                    <label>Tu habilidad ofrecida<select formControlName="offeredSkillId"><option [ngValue]="0">Selecciona una habilidad</option>@for (item of myOfferSkills; track item.id) { <option [ngValue]="item.skill.id">{{ item.skill.name }}</option> }</select></label>
+                    <label>Habilidad que solicitas<select formControlName="requestedSkillId"><option [ngValue]="0">Selecciona una habilidad</option>@for (item of user.offers || []; track item.id) { <option [ngValue]="item.skill.id">{{ item.skill.name }}</option> }</select></label>
+                    <label>Mensaje<input formControlName="message"></label>
+                  </div>
+                  <button class="btn primary small" [disabled]="requestForm.invalid || sendingRequest || loadingOfferSkills || !myOfferSkills.length">{{ sendingRequest ? 'Enviando...' : 'Enviar propuesta' }}</button>
+                </form>
+              }
             </article>
           } @empty { <p class="empty-state">No se encontraron usuarios.</p> }
         </div>
@@ -403,11 +420,23 @@ export class SkillsComponent {
 })
 export class UsersComponent {
   private api = inject(ApiService);
+  private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
-  form = inject(FormBuilder).nonNullable.group({ skill: [''] });
+  private fb = inject(FormBuilder);
+  form = this.fb.nonNullable.group({ skill: [''] });
+  requestForm = this.fb.nonNullable.group({
+    offeredSkillId: [0, Validators.min(1)],
+    requestedSkillId: [0, Validators.min(1)],
+    message: ['']
+  });
   users: User[] = [];
+  myOfferSkills: UserSkill[] = [];
+  selectedUser: User | null = null;
   loading = true;
+  loadingOfferSkills = false;
+  sendingRequest = false;
   error = '';
+  requestError = '';
   constructor() { this.search(); }
   search(): void {
     this.loading = true;
@@ -415,6 +444,43 @@ export class UsersComponent {
     this.api.users(this.form.controls.skill.value.trim() || undefined).subscribe({
       next: users => { this.users = users; this.loading = false; this.cdr.markForCheck(); },
       error: error => { this.error = messageFrom(error); this.loading = false; this.cdr.markForCheck(); }
+    });
+  }
+  requestExchange(user: User): void {
+    if (this.selectedUser?.id === user.id) {
+      this.selectedUser = null;
+      this.requestError = '';
+      return;
+    }
+    if (this.loadingOfferSkills) return;
+    this.selectedUser = user;
+    this.myOfferSkills = [];
+    this.requestError = '';
+    this.requestForm.reset({ offeredSkillId: 0, requestedSkillId: 0, message: '' });
+    this.loadingOfferSkills = true;
+    this.api.mySkills().subscribe({
+      next: items => {
+        this.myOfferSkills = items.filter(item => item.type === 'OFFER');
+        this.loadingOfferSkills = false;
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        if (this.selectedUser?.id === user.id) this.requestError = messageFrom(error);
+        this.loadingOfferSkills = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+  sendRequest(user: User): void {
+    if (this.selectedUser?.id !== user.id || this.requestForm.invalid || this.sendingRequest || this.loadingOfferSkills) return;
+    this.sendingRequest = true;
+    this.requestError = '';
+    this.api.createExchange({
+      receiverId: user.id,
+      ...this.requestForm.getRawValue()
+    }).subscribe({
+      next: () => this.router.navigate(['/exchanges']),
+      error: error => { this.requestError = messageFrom(error); this.sendingRequest = false; this.cdr.markForCheck(); }
     });
   }
   fullName(user: User): string { return [user.firstName, user.lastName].filter(Boolean).join(' ') || user.username; }
