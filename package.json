@@ -8,6 +8,7 @@
     "build": "ng build",
     "prebuild": "node scripts/prepare-env.mjs",
     "postbuild": "node scripts/create-pages-fallback.mjs",
+    "prewatch": "node scripts/prepare-env.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"
   },
