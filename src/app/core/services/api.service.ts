@@ -2,11 +2,12 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Exchange, Match, Review, Skill, User, UserSkill } from '../../shared/models/models';
+import { apiUrl } from './api-url';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);
-  private readonly api = 'http://localhost:8080/api/v1';
+  private readonly api = apiUrl;
 
   users(skill?: string): Observable<User[]> {
     return this.http.get<User[]>(skill ? `${this.api}/users/search?skill=${encodeURIComponent(skill)}` : `${this.api}/users`);

@@ -2,12 +2,33 @@
 
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
 
+## API configuration
+
+Copy `.env.example` to `.env` and set `API_URL2` to the public API base URL
+(including `/api/v1`). The build reads `.env` or the `API_URL2` environment
+variable and generates the browser configuration. This value is included in
+the public JavaScript bundle; do not put secrets in it.
+
+## GitHub Pages
+
+The GitHub Actions workflow in `.github/workflows/deploy.yml` builds and deploys
+the static app when changes are pushed to `main` or `master`. In the repository
+settings, enable **Pages → GitHub Actions**. Set the repository Actions
+variable `API_URL2` to the production API URL. Client-side routes are handled
+by the generated `404.html` fallback.
+
+For a local Pages-style build:
+
+```bash
+npm run build -- --base-href=/frontenf-proyecto-2/
+```
+
 ## Development server
 
 To start a local development server, run:
 
 ```bash
-ng serve
+npm start
 ```
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.

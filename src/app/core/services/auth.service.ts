@@ -4,13 +4,14 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { AuthResponse, User } from '../../shared/models/models';
+import { apiUrl as configuredApiUrl } from './api-url';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private http = inject(HttpClient);
   private router = inject(Router);
   private platformId = inject(PLATFORM_ID);
-  readonly apiUrl = 'http://localhost:8080/api/v1';
+  readonly apiUrl = configuredApiUrl;
 
   register(data: { username: string; email: string; password: string; firstName?: string; lastName?: string }): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/auth/register`, data).pipe(tap(res => this.saveSession(res)));
